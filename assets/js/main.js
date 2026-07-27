@@ -31,6 +31,19 @@ const attendance = [
     { user: 'Bessie Cooper', punchIn: '08:30 AM', punchOut: '--:--', total: '4h 55m', status: 'Present' }
 ];
 
+const payrollData = [
+    { id: 'PAY001', empId: 'EMP001', name: 'Eleanor Pena', department: 'Design',      baseSalary: 9500,  taxRate: 0.20, insuranceRate: 0.05, status: 'Paid' },
+    { id: 'PAY002', empId: 'EMP002', name: 'Guy Hawkins', department: 'Engineering',  baseSalary: 10200, taxRate: 0.22, insuranceRate: 0.05, status: 'Pending' },
+    { id: 'PAY003', empId: 'EMP003', name: 'Wade Warren', department: 'HR',           baseSalary: 7800,  taxRate: 0.18, insuranceRate: 0.05, status: 'Paid' },
+    { id: 'PAY004', empId: 'EMP004', name: 'Bessie Cooper', department: 'Engineering',baseSalary: 11500, taxRate: 0.24, insuranceRate: 0.05, status: 'Paid' },
+    { id: 'PAY005', empId: 'EMP005', name: 'Ronald Richards', department: 'Product', baseSalary: 9000,  taxRate: 0.20, insuranceRate: 0.05, status: 'Pending' },
+];
+
+payrollData.forEach(p => {
+    p.deductions = Math.round(p.baseSalary * (p.taxRate + p.insuranceRate));
+    p.netPay = p.baseSalary - p.deductions;
+});
+
 let activeLeaveStatus = 'pending';
 
 // --- DOM Elements ---
@@ -55,6 +68,12 @@ const requestLeaveBtn = document.getElementById('request-leave-btn');
 const leaveForm = document.getElementById('leave-request-form');
 const leaveEmployeeSelect = document.getElementById('leave-employee-select');
 
+const payrollModal = document.getElementById('payslip-modal');
+const payrollModalBody = document.getElementById('payslip-modal-body');
+const payrollTableBody = document.getElementById('payroll-table-body');
+const payrollSearch = document.getElementById('payroll-search');
+const payrollStatusFilter = document.getElementById('payroll-status-filter');
+
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
     initRouting();
@@ -66,6 +85,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initFilters();
     initModal();
     initLeaveModal();
+    renderPayroll(payrollData);
+    updatePayrollStats(payrollData);
+    initPayrollModule();
 });
 
 // --- View Routing ---
@@ -393,6 +415,7 @@ function openProfile(empId) {
 function closeAllModals() {
     profileModal.classList.remove('active');
     if (leaveModal) leaveModal.classList.remove('active');
+    if (payrollModal) payrollModal.classList.remove('active');
 }
 
 function initLeaveModal() {
@@ -457,4 +480,181 @@ function initLeaveModal() {
             renderLeaves(activeLeaveStatus);
         });
     }
+}
+
+// =============================================
+// --- Payroll Module ---
+// =============================================
+
+function fmt(amount) {
+    return '$' + amount.toLocaleString('en-US');
+}
+
+function updatePayrollStats(data) {
+    const total      = data.reduce((s, p) => s + p.baseSalary, 0);
+    const paid       = data.filter(p => p.status === 'Paid').reduce((s, p) => s + p.netPay, 0);
+    const pending    = data.filter(p => p.status === 'Pending').reduce((s, p) => s + p.netPay, 0);
+    const deductions = data.reduce((s, p) => s + p.deductions, 0);
+
+    document.getElementById('payroll-total').textContent      = fmt(total);
+    document.getElementById('payroll-paid').textContent       = fmt(paid);
+    document.getElementById('payroll-pending').textContent    = fmt(pending);
+    document.getElementById('payroll-deductions').textContent = fmt(deductions);
+}
+
+function renderPayroll(data) {
+    if (!payrollTableBody) return;
+    payrollTableBody.innerHTML = '';
+
+    if (data.length === 0) {
+        payrollTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-tertiary);">No payroll records found.</td></tr>`;
+        return;
+    }
+
+    data.forEach(p => {
+        const badgeClass = p.status === 'Paid' ? 'badge-success' : 'badge-warning';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <div class="employee-cell">
+                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=${getAvatarColor(p.name)}&color=fff" alt="${p.name}" class="avatar">
+                    <div class="employee-details"><h4>${p.name}</h4><p>${p.empId}</p></div>
+                </div>
+            </td>
+            <td>${p.department}</td>
+            <td><strong>${fmt(p.baseSalary)}</strong></td>
+            <td style="color:var(--danger-color);">-${fmt(p.deductions)}</td>
+            <td><strong style="color:var(--success-color);">${fmt(p.netPay)}</strong></td>
+            <td><span class="badge ${badgeClass}">${p.status}</span></td>
+            <td>
+                <button class="icon-btn view-payslip-btn" data-id="${p.id}" title="View Payslip">
+                    <i class="ph ph-file-text"></i>
+                </button>
+            </td>
+        `;
+        payrollTableBody.appendChild(tr);
+    });
+
+    document.querySelectorAll('.view-payslip-btn').forEach(btn => {
+        btn.addEventListener('click', () => openPayslip(btn.getAttribute('data-id')));
+    });
+}
+
+function openPayslip(payId) {
+    const p = payrollData.find(r => r.id === payId);
+    if (!p || !payrollModalBody) return;
+
+    payrollModalBody.innerHTML = `
+        <div class="profile-header">
+            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=${getAvatarColor(p.name)}&color=fff&size=128" alt="${p.name}" class="avatar">
+            <h3>${p.name}</h3>
+            <p>${p.empId} &bull; ${p.department}</p>
+            <span class="badge ${p.status === 'Paid' ? 'badge-success' : 'badge-warning'}">${p.status}</span>
+        </div>
+
+        <div class="profile-section">
+            <h4>Pay Period</h4>
+            <div class="detail-row">
+                <span class="detail-label">Month</span>
+                <span class="detail-value">July 2026</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Pay Date</span>
+                <span class="detail-value">${p.status === 'Paid' ? 'Jul 28, 2026' : 'Pending'}</span>
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <h4>Earnings</h4>
+            <div class="detail-row">
+                <span class="detail-label">Base Salary</span>
+                <span class="detail-value"><strong>${fmt(p.baseSalary)}</strong></span>
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <h4>Deductions</h4>
+            <div class="detail-row">
+                <span class="detail-label">Income Tax (${Math.round(p.taxRate * 100)}%)</span>
+                <span class="detail-value" style="color:var(--danger-color);">-${fmt(Math.round(p.baseSalary * p.taxRate))}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Health Insurance (${Math.round(p.insuranceRate * 100)}%)</span>
+                <span class="detail-value" style="color:var(--danger-color);">-${fmt(Math.round(p.baseSalary * p.insuranceRate))}</span>
+            </div>
+        </div>
+
+        <div class="profile-section" style="border-top: 2px solid var(--border-color); padding-top: 16px; margin-top: 4px;">
+            <div class="detail-row">
+                <span class="detail-label" style="font-weight:700; font-size: 15px;">Net Pay</span>
+                <span class="detail-value" style="font-weight:700; font-size: 18px; color:var(--success-color);">${fmt(p.netPay)}</span>
+            </div>
+        </div>
+    `;
+
+    payrollModal.classList.add('active');
+}
+
+function initPayrollModule() {
+    // Close modal on overlay click
+    if (payrollModal) {
+        payrollModal.addEventListener('click', (e) => {
+            if (e.target === payrollModal) closeAllModals();
+        });
+    }
+
+    // Search
+    if (payrollSearch) {
+        payrollSearch.addEventListener('input', applyPayrollFilters);
+    }
+
+    // Status filter
+    if (payrollStatusFilter) {
+        payrollStatusFilter.addEventListener('change', applyPayrollFilters);
+    }
+
+    // Run Payroll button
+    const runPayrollBtn = document.getElementById('run-payroll-btn');
+    if (runPayrollBtn) {
+        runPayrollBtn.addEventListener('click', () => {
+            payrollData.forEach(p => { p.status = 'Paid'; });
+            renderPayroll(payrollData);
+            updatePayrollStats(payrollData);
+            activities.unshift({
+                type: 'system',
+                user: 'Admin',
+                action: 'Payroll processed for July 2026',
+                time: 'Just now',
+                icon: 'ph-currency-dollar',
+                color: 'blue'
+            });
+            renderDashboard();
+            runPayrollBtn.textContent = '✓ Payroll Processed';
+            runPayrollBtn.disabled = true;
+            runPayrollBtn.style.opacity = '0.7';
+        });
+    }
+
+    // Download PDF (simulated)
+    const dlBtn = document.getElementById('payslip-download-btn');
+    if (dlBtn) {
+        dlBtn.addEventListener('click', () => {
+            dlBtn.innerHTML = '<i class="ph ph-check"></i> Downloaded!';
+            setTimeout(() => { dlBtn.innerHTML = '<i class="ph ph-download-simple"></i> Download PDF'; }, 2000);
+        });
+    }
+}
+
+function applyPayrollFilters() {
+    const query  = payrollSearch ? payrollSearch.value.toLowerCase() : '';
+    const status = payrollStatusFilter ? payrollStatusFilter.value : 'all';
+
+    const filtered = payrollData.filter(p => {
+        const matchSearch = p.name.toLowerCase().includes(query) || p.department.toLowerCase().includes(query);
+        const matchStatus = status === 'all' || p.status === status;
+        return matchSearch && matchStatus;
+    });
+
+    renderPayroll(filtered);
+    updatePayrollStats(filtered);
 }

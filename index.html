@@ -51,6 +51,10 @@
                         <span>Leave Requests</span>
                         <span class="badge badge-warning" id="sidebar-leave-badge">3</span>
                     </a>
+                    <a href="#" class="nav-link" data-target="payroll">
+                        <i class="ph ph-money"></i>
+                        <span>Payroll</span>
+                    </a>
                 </div>
 
                 <div class="nav-group mt-auto">
@@ -303,6 +307,99 @@
                     </div>
                 </section>
                 
+                <!-- Payroll View -->
+                <section id="payroll" class="view">
+                    <div class="view-header">
+                        <h2>Payroll Management</h2>
+                        <button class="btn btn-primary" id="run-payroll-btn">
+                            <i class="ph ph-currency-dollar"></i>
+                            Run Payroll
+                        </button>
+                    </div>
+
+                    <div class="stats-grid payroll-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-blue-light text-blue">
+                                <i class="ph-fill ph-money"></i>
+                            </div>
+                            <div class="stat-details">
+                                <p class="stat-title">Total Payroll</p>
+                                <h3 class="stat-value" id="payroll-total">$0</h3>
+                                <p class="stat-trend neutral">July 2026</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-green-light text-green">
+                                <i class="ph-fill ph-check-circle"></i>
+                            </div>
+                            <div class="stat-details">
+                                <p class="stat-title">Paid</p>
+                                <h3 class="stat-value" id="payroll-paid">$0</h3>
+                                <p class="stat-trend positive"><i class="ph ph-trend-up"></i> Disbursed</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-orange-light text-orange">
+                                <i class="ph-fill ph-clock"></i>
+                            </div>
+                            <div class="stat-details">
+                                <p class="stat-title">Pending</p>
+                                <h3 class="stat-value" id="payroll-pending">$0</h3>
+                                <p class="stat-trend negative"><i class="ph ph-warning"></i> Awaiting</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-purple-light text-purple">
+                                <i class="ph-fill ph-percent"></i>
+                            </div>
+                            <div class="stat-details">
+                                <p class="stat-title">Total Deductions</p>
+                                <h3 class="stat-value" id="payroll-deductions">$0</h3>
+                                <p class="stat-trend neutral">Tax + Insurance</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card data-table-card">
+                        <div class="table-toolbar">
+                            <div class="search-box">
+                                <i class="ph ph-magnifying-glass"></i>
+                                <input type="text" id="payroll-search" placeholder="Search by employee name or department...">
+                            </div>
+                            <div class="filter-group">
+                                <select class="select-input" id="payroll-month-filter">
+                                    <option value="July 2026">July 2026</option>
+                                    <option value="June 2026">June 2026</option>
+                                    <option value="May 2026">May 2026</option>
+                                </select>
+                                <select class="select-input" id="payroll-status-filter">
+                                    <option value="all">All Status</option>
+                                    <option value="Paid">Paid</option>
+                                    <option value="Pending">Pending</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Department</th>
+                                        <th>Base Salary</th>
+                                        <th>Deductions</th>
+                                        <th>Net Pay</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payroll-table-body">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- Settings View -->
                 <section id="settings" class="view">
                     <div class="view-header">
@@ -377,6 +474,26 @@
                     <button type="submit" class="btn btn-primary">Submit Request</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Payslip Modal -->
+    <div class="modal-overlay" id="payslip-modal">
+        <div class="modal-content side-modal">
+            <div class="modal-header">
+                <h2>Pay Slip</h2>
+                <button class="icon-btn close-modal"><i class="ph ph-x"></i></button>
+            </div>
+            <div class="modal-body" id="payslip-modal-body">
+                <!-- Populated by JS -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline close-modal">Close</button>
+                <button class="btn btn-primary" id="payslip-download-btn">
+                    <i class="ph ph-download-simple"></i>
+                    Download PDF
+                </button>
+            </div>
         </div>
     </div>
 
