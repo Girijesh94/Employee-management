@@ -7,6 +7,7 @@ A sleek, premium, and responsive Employee Management System built with HTML, CSS
 - **Employee Directory**: Manage employee profiles and roles.
 - **Attendance Logs**: Track punch-in and punch-out timings.
 - **Leave Requests**: View and manage upcoming or pending leaves.
+- **Payroll Management**: View salary breakdown, deductions, and net pay per employee; run monthly payroll; download individual pay slips.
 
 ## Technologies Used
 - HTML5
