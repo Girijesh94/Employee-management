@@ -49,7 +49,7 @@
                     <a href="#" class="nav-link" data-target="leaves">
                         <i class="ph ph-calendar-minus"></i>
                         <span>Leave Requests</span>
-                        <span class="badge badge-warning">3</span>
+                        <span class="badge badge-warning" id="sidebar-leave-badge">3</span>
                     </a>
                 </div>
 
@@ -273,12 +273,16 @@
                 <section id="leaves" class="view">
                     <div class="view-header">
                         <h2>Leave Requests</h2>
+                        <button class="btn btn-primary" id="request-leave-btn">
+                            <i class="ph ph-plus"></i>
+                            Request Leave
+                        </button>
                     </div>
                     <div class="card data-table-card">
                         <div class="table-tabs">
-                            <button class="tab-btn active" data-status="pending">Pending Review (3)</button>
-                            <button class="tab-btn" data-status="approved">Approved</button>
-                            <button class="tab-btn" data-status="rejected">Rejected</button>
+                            <button class="tab-btn active" id="tab-pending" data-status="pending">Pending Review (3)</button>
+                            <button class="tab-btn" id="tab-approved" data-status="approved">Approved (0)</button>
+                            <button class="tab-btn" id="tab-rejected" data-status="rejected">Rejected (0)</button>
                         </div>
                         <div class="table-responsive mt-4">
                             <table class="data-table">
@@ -330,6 +334,49 @@
                 <button class="btn btn-outline close-modal">Close</button>
                 <button class="btn btn-primary">Edit Profile</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Leave Request Modal -->
+    <div class="modal-overlay" id="leave-modal">
+        <div class="modal-content side-modal">
+            <div class="modal-header">
+                <h2>Request Leave</h2>
+                <button class="icon-btn close-modal"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="leave-request-form">
+                <div class="modal-body">
+                    <div class="profile-section">
+                        <div class="detail-row" style="display: block; margin-bottom: 16px;">
+                            <label style="display: block; font-weight: 600; margin-bottom: 6px;">Employee Name</label>
+                            <select id="leave-employee-select" class="select-input" style="width: 100%;" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+                        <div class="detail-row" style="display: block; margin-bottom: 16px;">
+                            <label style="display: block; font-weight: 600; margin-bottom: 6px;">Leave Type</label>
+                            <select id="leave-type-select" class="select-input" style="width: 100%;" required>
+                                <option value="Annual Leave">Annual Leave</option>
+                                <option value="Sick Leave">Sick Leave</option>
+                                <option value="Personal Leave">Personal Leave</option>
+                                <option value="Maternity/Paternity Leave">Maternity/Paternity Leave</option>
+                            </select>
+                        </div>
+                        <div class="detail-row" style="display: block; margin-bottom: 16px;">
+                            <label style="display: block; font-weight: 600; margin-bottom: 6px;">Duration & Dates</label>
+                            <input type="text" id="leave-duration-input" placeholder="e.g. Nov 10 - Nov 12 (3 days)" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px;" required>
+                        </div>
+                        <div class="detail-row" style="display: block; margin-bottom: 16px;">
+                            <label style="display: block; font-weight: 600; margin-bottom: 6px;">Reason</label>
+                            <textarea id="leave-reason-input" rows="3" placeholder="State reason for leave..." style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-family: inherit; resize: vertical;" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline close-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Request</button>
+                </div>
+            </form>
         </div>
     </div>
 

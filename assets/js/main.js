@@ -19,9 +19,9 @@ const activities = [
 ];
 
 const leaves = [
-    { user: 'Savannah Nguyen', type: 'Sick Leave', duration: 'Oct 25 - Oct 26 (2 days)', reason: 'Fever and cold', status: 'pending' },
-    { user: 'Cameron Williamson', type: 'Annual Leave', duration: 'Nov 1 - Nov 5 (5 days)', reason: 'Family vacation', status: 'pending' },
-    { user: 'Guy Hawkins', type: 'Personal Leave', duration: 'Oct 24 (1 day)', reason: 'Personal errands', status: 'pending' }
+    { id: 'LV001', user: 'Savannah Nguyen', type: 'Sick Leave', duration: 'Oct 25 - Oct 26 (2 days)', reason: 'Fever and cold', status: 'pending' },
+    { id: 'LV002', user: 'Cameron Williamson', type: 'Annual Leave', duration: 'Nov 1 - Nov 5 (5 days)', reason: 'Family vacation', status: 'pending' },
+    { id: 'LV003', user: 'Guy Hawkins', type: 'Personal Leave', duration: 'Oct 24 (1 day)', reason: 'Personal errands', status: 'pending' }
 ];
 
 const attendance = [
@@ -30,6 +30,8 @@ const attendance = [
     { user: 'Guy Hawkins', punchIn: '--:--', punchOut: '--:--', total: '0h 0m', status: 'On Leave' },
     { user: 'Bessie Cooper', punchIn: '08:30 AM', punchOut: '--:--', total: '4h 55m', status: 'Present' }
 ];
+
+let activeLeaveStatus = 'pending';
 
 // --- DOM Elements ---
 const navLinks = document.querySelectorAll('.nav-link[data-target]');
@@ -48,15 +50,22 @@ const profileModal = document.getElementById('profile-modal');
 const closeButtons = document.querySelectorAll('.close-modal');
 const profileModalBody = document.getElementById('profile-modal-body');
 
+const leaveModal = document.getElementById('leave-modal');
+const requestLeaveBtn = document.getElementById('request-leave-btn');
+const leaveForm = document.getElementById('leave-request-form');
+const leaveEmployeeSelect = document.getElementById('leave-employee-select');
+
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
     initRouting();
     renderEmployees(employees);
     renderDashboard();
     renderAttendance();
+    updateLeaveCounters();
     renderLeaves('pending');
     initFilters();
     initModal();
+    initLeaveModal();
 });
 
 // --- View Routing ---
@@ -183,17 +192,60 @@ function renderAttendance() {
     });
 }
 
+function updateLeaveCounters() {
+    const pendingCount = leaves.filter(l => l.status === 'pending').length;
+    const approvedCount = leaves.filter(l => l.status === 'approved').length;
+    const rejectedCount = leaves.filter(l => l.status === 'rejected').length;
+
+    const sidebarBadge = document.getElementById('sidebar-leave-badge');
+    if (sidebarBadge) {
+        sidebarBadge.textContent = pendingCount;
+        sidebarBadge.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+    }
+
+    const tabPending = document.getElementById('tab-pending');
+    if (tabPending) tabPending.textContent = `Pending Review (${pendingCount})`;
+
+    const tabApproved = document.getElementById('tab-approved');
+    if (tabApproved) tabApproved.textContent = `Approved (${approvedCount})`;
+
+    const tabRejected = document.getElementById('tab-rejected');
+    if (tabRejected) tabRejected.textContent = `Rejected (${rejectedCount})`;
+
+    const pendingStatVal = document.querySelector('#dashboard .stat-card:nth-child(4) .stat-value');
+    if (pendingStatVal) pendingStatVal.textContent = pendingCount;
+}
+
 function renderLeaves(statusFilter) {
+    activeLeaveStatus = statusFilter || 'pending';
     leaveTableBody.innerHTML = '';
-    const filtered = leaves.filter(l => l.status === statusFilter);
+    const filtered = leaves.filter(l => l.status === activeLeaveStatus);
     
     if (filtered.length === 0) {
-        leaveTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: var(--text-tertiary);">No leave requests found.</td></tr>`;
+        leaveTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: var(--text-tertiary);">No ${activeLeaveStatus} leave requests found.</td></tr>`;
         return;
     }
 
     filtered.forEach(leave => {
         const tr = document.createElement('tr');
+        let actionCol = '';
+        if (leave.status === 'pending') {
+            actionCol = `
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary approve-leave-btn" data-id="${leave.id}" style="padding: 6px 12px; font-size: 12px;">
+                        <i class="ph ph-check"></i> Approve
+                    </button>
+                    <button class="btn btn-outline reject-leave-btn" data-id="${leave.id}" style="padding: 6px 12px; font-size: 12px; color: var(--danger-color); border-color: var(--danger-color);">
+                        <i class="ph ph-x"></i> Reject
+                    </button>
+                </div>
+            `;
+        } else if (leave.status === 'approved') {
+            actionCol = `<span class="badge badge-success"><i class="ph ph-check-circle" style="margin-right: 4px;"></i> Approved</span>`;
+        } else {
+            actionCol = `<span class="badge badge-danger"><i class="ph ph-x-circle" style="margin-right: 4px;"></i> Rejected</span>`;
+        }
+
         tr.innerHTML = `
             <td>
                 <div class="employee-cell">
@@ -206,15 +258,41 @@ function renderLeaves(statusFilter) {
             <td>${leave.type}</td>
             <td>${leave.duration}</td>
             <td><span style="color: var(--text-secondary);">${leave.reason}</span></td>
-            <td>
-                <div style="display: flex; gap: 8px;">
-                    <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">Approve</button>
-                    <button class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Reject</button>
-                </div>
-            </td>
+            <td>${actionCol}</td>
         `;
         leaveTableBody.appendChild(tr);
     });
+
+    // Attach handlers
+    document.querySelectorAll('.approve-leave-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleLeaveAction(btn.getAttribute('data-id'), 'approved'));
+    });
+
+    document.querySelectorAll('.reject-leave-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleLeaveAction(btn.getAttribute('data-id'), 'rejected'));
+    });
+}
+
+function handleLeaveAction(leaveId, action) {
+    const leave = leaves.find(l => l.id === leaveId);
+    if (!leave) return;
+
+    leave.status = action;
+    
+    const activityIcon = action === 'approved' ? 'ph-calendar-check' : 'ph-x-circle';
+    const activityColor = action === 'approved' ? 'green' : 'orange';
+    activities.unshift({
+        type: 'leave',
+        user: leave.user,
+        action: `Leave request (${leave.type}) was ${action}`,
+        time: 'Just now',
+        icon: activityIcon,
+        color: activityColor
+    });
+
+    updateLeaveCounters();
+    renderDashboard();
+    renderLeaves(activeLeaveStatus);
 }
 
 // --- Filtering Logic ---
@@ -252,12 +330,12 @@ function initFilters() {
 // --- Modal Logic ---
 function initModal() {
     closeButtons.forEach(btn => {
-        btn.addEventListener('click', closeProfileModal);
+        btn.addEventListener('click', closeAllModals);
     });
 
     profileModal.addEventListener('click', (e) => {
         if (e.target === profileModal) {
-            closeProfileModal();
+            closeAllModals();
         }
     });
 }
@@ -312,6 +390,71 @@ function openProfile(empId) {
     profileModal.classList.add('active');
 }
 
-function closeProfileModal() {
+function closeAllModals() {
     profileModal.classList.remove('active');
+    if (leaveModal) leaveModal.classList.remove('active');
+}
+
+function initLeaveModal() {
+    if (requestLeaveBtn) {
+        requestLeaveBtn.addEventListener('click', () => {
+            if (leaveEmployeeSelect) {
+                leaveEmployeeSelect.innerHTML = '<option value="">Select Employee</option>';
+                employees.forEach(emp => {
+                    const opt = document.createElement('option');
+                    opt.value = emp.name;
+                    opt.textContent = `${emp.name} (${emp.department})`;
+                    leaveEmployeeSelect.appendChild(opt);
+                });
+            }
+            leaveModal.classList.add('active');
+        });
+    }
+
+    if (leaveModal) {
+        leaveModal.addEventListener('click', (e) => {
+            if (e.target === leaveModal) {
+                closeAllModals();
+            }
+        });
+    }
+
+    if (leaveForm) {
+        leaveForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const empName = leaveEmployeeSelect.value;
+            const type = document.getElementById('leave-type-select').value;
+            const duration = document.getElementById('leave-duration-input').value;
+            const reason = document.getElementById('leave-reason-input').value;
+
+            if (!empName || !type || !duration || !reason) return;
+
+            const newLeave = {
+                id: `LV00${leaves.length + 1}`,
+                user: empName,
+                type: type,
+                duration: duration,
+                reason: reason,
+                status: 'pending'
+            };
+
+            leaves.unshift(newLeave);
+
+            activities.unshift({
+                type: 'leave',
+                user: empName,
+                action: `Submitted a new ${type} request`,
+                time: 'Just now',
+                icon: 'ph-calendar-minus',
+                color: 'orange'
+            });
+
+            leaveForm.reset();
+            closeAllModals();
+
+            updateLeaveCounters();
+            renderDashboard();
+            renderLeaves(activeLeaveStatus);
+        });
+    }
 }
